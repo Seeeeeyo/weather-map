@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Interactive 3D Climate Globe visualizing WorldClim 2.1 monthly rainfall and solar radiation normals.">
+    <title>Climate Globe — Global Weather &amp; Solar Visualization</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 0 0 18M12 3a13.5 13.5 0 0 1 0 18'/%3E%3C/svg%3E">
+
+    <!-- MapLibre GL JS (open-source, no API token required) -->
+    <link href="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.css" rel="stylesheet">
+    <script src="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.js"></script>
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Map Container -->
+    <div id="map" role="region" aria-label="Interactive 3D Climate Globe"></div>
+
+    <!-- Top-Left Observatory HUD -->
+    <header class="hud-header">
+        <div class="hud-top-row">
+            <div class="brand-badge">
+                <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M3.6 9h16.8" />
+                    <path d="M3.6 15h16.8" />
+                    <path d="M12 3a13.5 13.5 0 0 0 0 18" />
+                    <path d="M12 3a13.5 13.5 0 0 1 0 18" />
+                </svg>
+                <div>
+                    <h1>Climate Globe</h1>
+                    <p class="subtitle">WorldClim 2.1 Monthly Normals</p>
+                </div>
+            </div>
+
+            <div class="view-switcher" role="group" aria-label="Switch between Globe and Table view">
+                <button id="view-globe" class="view-tab active" type="button" aria-pressed="true">Globe</button>
+                <button id="view-table" class="view-tab" type="button" aria-pressed="false">Table</button>
+            </div>
+        </div>
+
+        <div class="search-box" role="search">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+                id="location-search"
+                class="search-input"
+                type="search"
+                placeholder="Search city or region..."
+                autocomplete="off"
+                aria-label="Search city or region"
+                aria-autocomplete="list"
+                aria-controls="search-results"
+                aria-expanded="false"
+            >
+            <button id="search-clear" class="search-clear hidden" type="button" aria-label="Clear search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                </svg>
+            </button>
+            <ul id="search-results" class="search-results hidden" role="listbox" aria-label="Matching locations"></ul>
+        </div>
+
+        <div id="hover-readout" class="hover-readout" aria-live="polite">
+            <span class="readout-dot" aria-hidden="true"></span>
+            <span class="readout-coords" id="readout-coords">Hover or click land to inspect</span>
+            <span class="readout-divider" aria-hidden="true"></span>
+            <span class="readout-metric" id="readout-metric">--</span>
+        </div>
+    </header>
+
+    <!-- Mobile Panel Toggle -->
+    <button id="panel-toggle" class="panel-toggle" type="button" aria-expanded="true" aria-controls="control-panel" aria-label="Toggle controls panel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1" y1="14" x2="7" y2="14" />
+            <line x1="9" y1="8" x2="15" y2="8" />
+            <line x1="17" y1="16" x2="23" y2="16" />
+        </svg>
+        <span>Controls</span>
+    </button>
+
+    <!-- Right Control Panel -->
+    <aside id="control-panel" class="control-panel" aria-label="Climate visualization controls">
+        <!-- Layer Switcher -->
+        <section class="panel-section">
+            <div class="section-header">
+                <span class="section-label">Climate Layer</span>
+            </div>
+            <div class="layer-toggle" role="group" aria-label="Select climate variable">
+                <button id="layer-rainfall" class="toggle-btn active" type="button" data-layer="prec" aria-pressed="true">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                    </svg>
+                    <span>Rainfall</span>
+                </button>
+                <button id="layer-sunshine" class="toggle-btn" type="button" data-layer="srad" aria-pressed="false">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2" />
+                        <path d="M12 20v2" />
+                        <path d="m4.93 4.93 1.41 1.41" />
+                        <path d="m17.66 17.66 1.41 1.41" />
+                        <path d="M2 12h2" />
+                        <path d="M20 12h2" />
+                        <path d="m6.34 17.66-1.41 1.41" />
+                        <path d="m19.07 4.93-1.41 1.41" />
+                    </svg>
+                    <span>Sunshine</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Legend -->
+        <section class="panel-section">
+            <div class="section-header">
+                <span class="section-label">Scale</span>
+                <span id="legend-unit" class="unit-tag">mm / month</span>
+            </div>
+            <div id="legend" class="legend"></div>
+        </section>
+
+        <!-- Opacity Control -->
+        <section class="panel-section">
+            <div class="section-header">
+                <label class="section-label" for="opacity-slider">Layer Opacity</label>
+                <span id="opacity-value" class="value-display">85%</span>
+            </div>
+            <input type="range" id="opacity-slider" class="opacity-slider" min="0" max="100" value="85" step="5">
+        </section>
+
+        <!-- Quick Destinations -->
+        <section class="panel-section">
+            <div class="section-header">
+                <span class="section-label">Explore Regions</span>
+            </div>
+            <div id="presets-grid" class="presets-grid"></div>
+        </section>
+
+        <!-- View Controls -->
+        <section class="panel-section">
+            <div class="section-header">
+                <span class="section-label">View</span>
+            </div>
+            <div class="view-actions">
+                <button id="btn-projection" class="action-btn" type="button" aria-pressed="false" title="Switch between 3D Globe and 2D Map">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2" />
+                        <path d="M3 10h18" />
+                        <path d="M10 4v16" />
+                    </svg>
+                    <span id="projection-label">2D Map</span>
+                </button>
+                <button id="btn-spin" class="action-btn" type="button" aria-pressed="false" title="Toggle globe rotation">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                        <path d="M21 3v5h-5" />
+                    </svg>
+                    <span>Auto-Spin</span>
+                </button>
+                <button id="btn-reset" class="action-btn" type="button" title="Reset camera to global overview">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                    </svg>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </section>
+    </aside>
+
+    <!-- Bottom Timeline Scrubber -->
+    <nav class="timeline-bar" aria-label="Monthly climate timeline">
+        <button id="btn-play" class="play-btn" type="button" aria-label="Play monthly animation (Space)" aria-pressed="false" title="Play / Pause (Space)">
+            <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+            <svg id="icon-pause" class="hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+            </svg>
+        </button>
+
+        <div class="timeline-info">
+            <span id="current-month-name" class="timeline-month">January</span>
+            <span id="current-layer-name" class="timeline-layer">Rainfall</span>
+        </div>
+
+        <div id="month-pills" class="month-pills" role="tablist" aria-label="Select month"></div>
+
+        <button id="btn-speed" class="speed-btn" type="button" title="Cycle animation speed" aria-label="Animation speed: 1x">1×</button>
+    </nav>
+
+    <!-- Sortable Table View -->
+    <section id="table-view" class="table-view hidden" aria-label="Country climate comparison table">
+        <div class="table-container">
+            <div class="table-toolbar">
+                <div>
+                    <h2>Global Climate Index</h2>
+                    <p class="table-note">Click any column header to sort, or click a row to inspect on the 3D globe. Sunny Days/Yr is estimated from WorldClim 2.1 solar radiation &amp; latitude clearness index.</p>
+                </div>
+                <div class="table-controls">
+                    <span id="table-count" class="table-count">--</span>
+                    <input id="table-search" class="table-search" type="search" placeholder="Filter country, city, region..." aria-label="Filter countries">
+                </div>
+            </div>
+
+            <div class="table-scroll">
+                <table id="climate-table" class="climate-table">
+                    <thead>
+                        <tr>
+                            <th data-sort="country" aria-sort="none"><span class="th-label">Country / City</span><span class="sort-ind" aria-hidden="true"></span></th>
+                            <th data-sort="region" aria-sort="none"><span class="th-label">Region</span><span class="sort-ind" aria-hidden="true"></span></th>
+                            <th data-sort="sunnyDays" class="num" aria-sort="descending"><span class="th-label">Sunny Days / Yr</span><span class="sort-ind" aria-hidden="true"></span></th>
+                            <th data-sort="avgSolar" class="num" aria-sort="none"><span class="th-label">Mean Solar (kJ/m²/d)</span><span class="sort-ind" aria-hidden="true"></span></th>
+                            <th data-sort="annualRain" class="num" aria-sort="none"><span class="th-label">Annual Rain</span><span class="sort-ind" aria-hidden="true"></span></th>
+                            <th id="th-month-rain" data-sort="monthRain" class="num" aria-sort="none"><span class="th-label">Jan Rain</span><span class="sort-ind" aria-hidden="true"></span></th>
+                            <th id="th-month-solar" data-sort="monthSolar" class="num" aria-sort="none"><span class="th-label">Jan Solar</span><span class="sort-ind" aria-hidden="true"></span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="climate-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Loading Indicator -->
+    <div id="loading-indicator" class="loading-indicator" role="status" aria-live="polite">
+        <div class="spinner"></div>
+        <p>Initializing Climate Globe...</p>
+    </div>
+
+    <!-- Application Scripts -->
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
