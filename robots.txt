@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://seeeeeyo.github.io/weather-map/sitemap.xml

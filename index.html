@@ -5,7 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Explore global rainfall and solar radiation month by month on an interactive 3D globe, inspect annual climate curves, and rank countries by sunny days per year.">
     <title>Climate Globe — Global Weather &amp; Solar Visualization</title>
+    <link rel="canonical" href="https://seeeeeyo.github.io/weather-map/">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 0 0 18M12 3a13.5 13.5 0 0 1 0 18'/%3E%3C/svg%3E">
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Climate Globe",
+        "url": "https://seeeeeyo.github.io/weather-map/",
+        "description": "Interactive 3D Climate Globe visualizing WorldClim 2.1 monthly rainfall and solar radiation normals across 194 global locations, with a sortable country table by sunny days per year.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "isAccessibleForFree": true,
+        "image": "https://seeeeeyo.github.io/weather-map/assets/og-preview.png"
+    }
+    </script>
 
     <!-- Open Graph / LinkedIn / Social Preview -->
     <meta property="og:type" content="website">
@@ -257,5 +273,8 @@
 
     <!-- Application Scripts -->
     <script type="module" src="js/main.js"></script>
+    <noscript>
+        <p style="color:#f1f5f9;padding:24px;font-family:sans-serif;">Climate Globe requires JavaScript and WebGL to render the interactive 3D global rainfall and solar radiation map using WorldClim 2.1 monthly climate normals.</p>
+    </noscript>
 </body>
 </html>
